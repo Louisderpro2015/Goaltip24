@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoalTip 24</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+  margin: 0;
+}
+header {
+  background: #147d45;
+  padding: 25px;
+  text-align: center;
+}
+header h1 { margin: 0; font-size: 32px; }
+main { max-width: 650px; margin: auto; padding: 15px; }
+.card {
+  background: #202d38;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 15px;
+}
+select, input, button {
+  padding: 13px;
+  border-radius: 8px;
+  border: none;
+  font-size: 16px;
+  width: 100%;
+  margin: 6px 0 15px;
+}
+button {
+  background: #20a85d;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #147d45; }
+button:disabled { opacity: 0.5; cursor: default; }
+.score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.score input { text-align: center; }
+h2 { text-align: center; }
+small { color: #b7c9d6; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>⚽ GoalTip 24</h1>
+  <p>Dein kostenloses Fußball-Tippspiel</p>
+  <h2>🏆 <span id="points">0</span> Punkte</h2>
+</header>
+
+<main>
+
+<div class="card">
+  <small>Demo – Beispielspiele, keine Live-Spieltermine</small>
+  <h3>🌍 Fußballliga auswählen</h3>
+
+  <select id="league" onchange="loadMatches()">
+    <option value="turkey">🇹🇷 Süper Lig</option>
+    <option value="germany">🇩🇪 Bundesliga</option>
+    <option value="england">🏴 Premier League</option>
+    <option value="spain">🇪🇸 La Liga</option>
+    <option value="italy">🇮🇹 Serie A</option>
+    <option value="france">🇫🇷 Ligue 1</option>
+    <option value="champions">🏆 Champions League</option>
+    <option value="saudi">🇸🇦 Saudi Pro League</option>
+  </select>
+
+  <h3>Spiel auswählen</h3>
+  <select id="match" onchange="loadTip()"></select>
+</div>
+
+<div class="card">
+  <h2 id="teams"></h2>
+
+  <label>Wer gewinnt?</label>
+  <select id="winner">
+    <option value="">Bitte auswählen</option>
+    <option value="home">Heimmannschaft</option>
+    <option value="draw">Unentschieden</option>
+    <option value="away">Gastmannschaft</option>
+  </select>
+
+  <label>Genaues Ergebnis</label>
+  <div class="score">
+    <input id="home" type="number" min="0" max="30" placeholder="0">
+    <strong>:</strong>
+    <input id="away" type="number" min="0" max="30" placeholder="0">
+  </div>
+
+  <label>Wie viele Tore fallen insgesamt?</label>
+  <input id="total" type="number" min="0" max="60" placeholder="Anzahl der Tore">
+
+  <label>Treffen beide Mannschaften?</label>
+  <select id="both">
+    <option value="">Bitte auswählen</option>
+    <option value="yes">Ja</option>
+    <option value="no">Nein</option>
+  </select>
+
+  <button id="save" onclick="saveTip()">✅ Tipp speichern</button>
+  <p id="message" role="status"></p>
+</div>
+
+<div class="card">
+  <h2>📋 Meine Tipps</h2>
+  <div id="tips"></div>
+  <button onclick="evaluateTips()">Beispielspiele auswerten</button>
+  <button onclick="resetGame()">Neue Runde starten</button>
+</div>
+
+<div class="card">
+  <small>100 % kostenlos. Kein Geldeinsatz.
+  Keine Geldgewinne. Nur Spielpunkte.</small>
+</div>
+
+</main>
+
+<script>
+const leagues = {
+  turkey: [
+    ["Fenerbahçe", "Galatasaray", 2, 1],
+    ["Beşiktaş", "Trabzonspor", 1, 1]
+  ],
+  germany: [
+    ["Bayern München", "Borussia Dortmund", 3, 2],
+    ["RB Leipzig", "Union Berlin", 2, 0]
+  ],
+  england: [
+    ["Liverpool", "Arsenal", 1, 2],
+    ["Manchester City", "Chelsea", 2, 2]
+  ],
+  spain: [
+    ["Real Madrid", "FC Barcelona", 2, 2]
+  ],
+  italy: [
+    ["Juventus", "Inter Mailand", 1, 2]
+  ],
+  france: [
+    ["Paris Saint-Germain", "Marseille", 3, 0]
+  ],
+  champions: [
+    ["Bayern München", "Real Madrid", 2, 1]
+  ],
+  saudi: [
+    ["Al Nassr", "Al Hilal", 1, 1]
+  ]
+};
+
+const el = id => document.getElementById(id);
+let tips = JSON.parse(localStorage.getItem("goalTips") || "{}");
+let evaluated = localStorage.getItem("goalEvaluated") === "true";
+
+function currentKey() {
+  return el("league").value + "-" + el("match").value;
+}
+
+function loadMatches() {
+  const games = leagues[el("league").value];
+  el("match").innerHTML = "";
+  games.forEach((game, i) => {
+    const option = document.createElement("option");
+    option.value = i;
+    option.textContent = game[0] + " – " + game[1];
+    el("match").appendChild(option);
+  });
+  loadTip();
+}
+
+function loadTip() {
+  const game = leagues[el("league").value][el("match").value];
+  el("teams").textContent = game[0] + " gegen " + game[1];
+  const tip = tips[currentKey()] || {};
+  ["winner", "home", "away", "total", "both"].forEach(id => {
+    el(id).value = tip[id] ?? "";
+    el(id).disabled = evaluated;
+  });
+  el("save").disabled = evaluated;
+  el("message").textContent = "";
+}
+
+function saveTip() {
+  if (evaluated) return;
+
+  const tip = {};
+  ["winner", "home", "away", "total", "both"].forEach(id => {
+    tip[id] = el(id).value;
+  });
+
+  if (["home", "away", "total"].some(id => !el(id).checkValidity())) {
+    el("message").textContent = "Bitte gültige Torzahlen eingeben.";
+    return;
+  }
+
+  if ((tip.home === "") !== (tip.away === "")) {
+    el("message").textContent = "Bitte beide Torzahlen eingeben.";
+    return;
+  }
+
+  if (!Object.values(tip).some(v => v !== "")) {
+    el("message").textContent = "Bitte zuerst einen Tipp abgeben.";
+    return;
+  }
+
+  tips[currentKey()] = tip;
+  localStorage.setItem("goalTips", JSON.stringify(tips));
+  el("message").textContent = "✅ Dein Tipp wurde gespeichert!";
+  showTips();
+}
+
+function calculatePoints(game, tip) {
+  let points = 0;
+  const h = game[2], a = game[3];
+  const winner = h > a ? "home" : h < a ? "away" : "draw";
+
+  if (tip.winner === winner) points++;
+  if (tip.home !== "" && tip.away !== "" &&
+      Number(tip.home) === h && Number(tip.away) === a) points += 2;
+  if (tip.total !== "" && Number(tip.total) === h + a) points++;
+  if (tip.both === (h > 0 && a > 0 ? "yes" : "no")) points++;
+
+  return points;
+}
+
+function showTips() {
+  el("tips").innerHTML = "";
+  let points = 0;
+
+  Object.entries(tips).forEach(([key, tip]) => {
+    const [league, index] = key.split("-");
+    const game = leagues[league][index];
+
+    const row = document.createElement("p");
+    let text = game[0] + " – " + game[1];
+
+    if (tip.winner) {
+      text += " | Sieger: " +
+        ({home: game[0], draw: "Unentschieden", away: game[1]})[tip.winner];
+    }
+    if (tip.home !== "" && tip.away !== "") {
+      text += " | " + tip.home + ":" + tip.away;
+    }
+    if (tip.total !== "") text += " | Tore: " + tip.total;
+    if (tip.both) text += " | Beide treffen: " +
+      (tip.both === "yes" ? "Ja" : "Nein");
+
+    if (evaluated) {
+      const earned = calculatePoints(game, tip);
+      points += earned;
+      text += " | Demo-Ergebnis: " + game[2] + ":" + game[3];
+      text += " | +" + earned + " Punkte";
+    }
+
+    row.textContent = text;
+    el("tips").appendChild(row);
+  });
+
+  if (!Object.keys(tips).length) {
+    el("tips").textContent = "Noch keine Tipps gespeichert.";
+  }
+
+  el("points").textContent = points;
+}
+
+function evaluateTips() {
+  if (!Object.keys(tips).length) return;
+  evaluated = true;
+  localStorage.setItem("goalEvaluated", "true");
+  showTips();
+  loadTip();
+}
+
+function resetGame() {
+  if (!confirm("Möchtest du alle bisherigen Tipps löschen?")) return;
+  tips = {};
+  evaluated = false;
+  localStorage.removeItem("goalTips");
+  localStorage.removeItem("goalEvaluated");
+  showTips();
+  loadTip();
+}
+
+loadMatches();
+showTips();
+</script>
+
+</body>
+</html>
