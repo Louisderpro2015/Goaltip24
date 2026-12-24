@@ -1,118 +1,206 @@
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10251d">
-<title>GoalTip 24 | Bundesliga</title>
-<style>
-:root{color-scheme:dark;--bg:#101a18;--card:#1b2b26;--line:#354b41;--text:#f4f8f6;--muted:#b4c8bd;--green:#73e5a0;--dark:#10251d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}header{background:#10251d;border-bottom:1px solid var(--line);padding:24px 18px}header>div,main{max-width:760px;margin:auto}h1,h2,h3,p{margin:0 0 12px}h1{font-size:30px;letter-spacing:-1px;color:var(--green)}h2{font-size:22px}h3{font-size:17px}main{padding:18px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}.muted,small{color:var(--muted)}small{display:block}button,input,select{font:inherit;border-radius:9px}button{border:1px solid var(--line);background:#263b32;color:var(--text);padding:11px 14px;cursor:pointer;font-weight:650}button.primary,button.active{background:var(--green);color:#11251a;border-color:var(--green)}button:disabled{opacity:.55;cursor:default}input,select{width:100%;padding:12px;background:#102019;color:var(--text);border:1px solid var(--line);margin:4px 0 12px}label{display:block;font-weight:600}.wide{width:100%}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tabs,.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tabs{margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.tabs button{padding:10px 4px;font-size:14px}.fixture{padding:15px 0;border-bottom:1px solid var(--line)}.fixture:last-child{border-bottom:0}.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:8px 0 12px}.teams span:last-child{text-align:right}.picks button{min-height:44px}.good{color:var(--green)}.bad{color:#ffb5a9}.notice{border-left:3px solid var(--green);padding:10px 12px;background:#1a3025;border-radius:5px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.error{border-color:#ffb5a9;background:#3a2521}.hidden,[hidden]{display:none!important}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:11px 5px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}th:first-child{width:55px}th:last-child{width:75px}footer{max-width:760px;margin:auto;padding:0 18px 28px;color:var(--muted);font-size:13px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}a{color:var(--green)}
-</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body>
-<header><div class="row"><div><h1>⚽ GoalTip 24</h1><div class="muted">1. Bundesliga · Saison 2026/2027</div></div><button id="logout" hidden>Abmelden</button></div></header>
-<main>
-<div id="status" class="notice" role="status">Verbindung wird aufgebaut …</div>
-<section id="auth" class="card" hidden>
-<h2 id="authTitle">Anmelden</h2>
-<p class="muted">Ein kostenloses Fußballspiel mit Punkten – ohne Geld.</p>
-<form id="authForm">
-<div id="nameField" hidden><label for="name">Name oder Spitzname</label><input id="name" maxlength="40" autocomplete="off" placeholder="z. B. Louis"></div>
-<label for="username">Benutzername</label><input id="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" placeholder="z. B. louis24" autocapitalize="none" spellcheck="false">
-<label for="password">Passwort</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Mindestens 8 Zeichen">
-<button id="authSubmit" class="primary wide" type="submit">Anmelden</button>
-</form>
-<p id="authHint" class="muted" style="margin-top:14px">Noch kein Konto?</p><button id="toggleAuth" class="wide">Registrieren</button>
-<small style="margin-top:14px">Verwende einen Spitznamen und ein eigenes Passwort. Es wird keine persönliche E-Mail-Adresse benötigt. Eine automatische Passwortwiederherstellung ist nicht möglich.</small>
-</section>
-<section id="app" hidden>
-<div class="row"><div><small>Willkommen</small><h2 id="welcome"></h2></div><div><small>Deine Saisonpunkte</small><h2 class="good" id="myPoints">–</h2></div></div>
-<nav class="tabs" aria-label="Menü"><button data-tab="current" class="active">Spieltage</button><button data-tab="history">Meine Tipps</button><button data-tab="ranking">Rangliste</button><button id="adminTab" data-tab="admin" hidden>Admin</button></nav>
-<section id="current" class="card"><div class="row"><h2 id="roundTitle">Aktueller Spieltag</h2><button id="refresh">↻ Aktualisieren</button></div><p id="deadline" class="muted"></p><div id="roundNote" class="notice" hidden></div><div id="fixtures"></div><p id="progress" class="muted" style="margin-top:14px"></p><button id="submitTips" class="primary wide" hidden>Tipps verbindlich abgeben</button></section>
-<section id="history" class="card" hidden><h2>Meine Tipps</h2><label for="historyRound">Spieltag auswählen</label><select id="historyRound"></select><div id="historyList"></div></section>
-<section id="ranking" class="card" hidden><div class="row"><h2>🏆 Saisonrangliste</h2><button id="refreshRank">↻ Aktualisieren</button></div><p class="muted">Nur Mitspieler mit gültigen Tipps werden gewertet.</p><div id="rankingList"></div></section>
-<section id="admin" class="card" hidden>
-<div class="row"><h2>Administrator</h2><button id="adminRefresh">Aktualisieren</button></div>
-<p class="muted">Nur das freigeschaltete Administratorkonto hat Zugriff.</p>
-<div id="adminStatus" class="notice" role="status" hidden></div>
-<button id="adminSync" class="primary wide">Bundesliga-Daten jetzt aktualisieren</button>
-<h3 style="margin-top:20px">Mitspieler</h3><div id="adminPlayers"></div>
-<h3 style="margin-top:20px">Spieltage und Ergebnisse</h3>
-<label for="adminRound">Spieltag</label><select id="adminRound"></select><div id="adminMatches"></div>
-</section><div class="card"><h3>So funktioniert es</h3><div class="row"><span>Richtiger Sieger (1 / 2)</span><strong class="good">3 Punkte</strong></div><div class="row"><span>Richtiges Unentschieden (X)</span><strong class="good">1 Punkt</strong></div><div class="row"><span>Falscher Tipp</span><strong>0 Punkte</strong></div><small style="margin-top:12px">Alle neun Begegnungen vor dem ersten Anstoß tippen. Verpasste Spieltage werden nicht nachgeholt. Die Rangliste zählt gültige Tipps über die Saison.</small></div>
-</section>
-</main><footer>GoalTip 24 · Kein Geldeinsatz, keine Geldgewinne. Spieltermine und Ergebnisse aus OpenLigaDB über Supabase.</footer>
-<script>
-'use strict';
-const SUPABASE_URL='https://ercejxxhxswkabimzmbx.supabase.co';
-const KEY='sb_publishable_B5lUmJO4QVIaQ9_QS_eU9g_6hlwLYUR';
-const $=id=>document.getElementById(id);
-let db, user=null, profile=null, registering=false, round=null, matches=[], choices={}, saved={}, sending=false, generation=0, refreshBusy=false, isAdmin=false;
-const label={1:'Heimsieg',X:'Unentschieden',2:'Auswärtssieg'};
-const fmt=v=>v?new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(v))+' Uhr':'Termin offen';
-function text(tag,value,cls){const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node;}
-function message(value='',error=false){$('status').textContent=value;$('status').classList.toggle('error',error);$('status').hidden=!value;}
-function describe(e){const code=e?.code;const map={invalid_credentials:'Benutzername oder Passwort ist falsch.',user_already_exists:'Dieser Benutzername ist bereits vergeben.',email_exists:'Dieser Benutzername ist bereits vergeben.',weak_password:'Bitte ein stärkeres Passwort wählen.',email_not_confirmed:'Die E-Mail-Bestätigung muss in Supabase deaktiviert sein.',over_request_rate_limit:'Zu viele Anfragen. Bitte später erneut versuchen.'};return map[code]||e?.message||'Unbekannter Fehler';}
-function check(r){if(r.error)throw r.error;return r.data;}
-function mode(reg){registering=reg;$('nameField').hidden=!reg;$('name').required=reg;$('authTitle').textContent=reg?'Registrieren':'Anmelden';$('authSubmit').textContent=reg?'Konto erstellen':'Anmelden';$('authHint').textContent=reg?'Schon ein Konto?':'Noch kein Konto?';$('toggleAuth').textContent=reg?'Anmelden':'Registrieren';$('password').autocomplete=reg?'new-password':'current-password';}
-function tab(id){if(id==='admin'&&!isAdmin)id='current';for(const k of ['current','history','ranking','admin'])$(k).hidden=k!==id;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));}
-async function session(s){const token=++generation;user=s?.user||null;profile=null;round=null;matches=[];choices={};saved={};isAdmin=false;$('adminTab').hidden=true;$('admin').hidden=true;$('adminPlayers').replaceChildren();$('adminMatches').replaceChildren();$('adminStatus').hidden=true;$('app').hidden=true;$('auth').hidden=!!user;$('logout').hidden=!user;message();if(!user)return;try{const p=check(await db.from('profiles').select('name,username').eq('id',user.id).single());if(token!==generation)return;profile=p;$('welcome').textContent=p.name+' (@'+p.username+')';$('app').hidden=false;tab('current');await Promise.all([loadRound(),loadHistory(),loadRank(),loadAdminAccess(token)]);}catch(e){if(token===generation)message('Profil oder Daten konnten nicht geladen werden: '+describe(e),true);}}
-$('toggleAuth').onclick=()=>{mode(!registering);message();};
-$('authForm').onsubmit=async e=>{e.preventDefault();const username=$('username').value.trim().toLowerCase(),password=$('password').value,name=$('name').value.trim();if(!/^[a-z0-9_]{3,24}$/.test(username)||password.length<8||(registering&&!name)){message('Bitte alle Angaben gültig ausfüllen.',true);return;}$('authSubmit').disabled=true;message('Bitte kurz warten …');try{const email=username+'@example.com';const result=registering?await db.auth.signUp({email,password,options:{data:{name,username}}}):await db.auth.signInWithPassword({email,password});const data=check(result);$('password').value='';if(!data.session){message('Kein Login möglich. Prüfe, ob Confirm email in Supabase ausgeschaltet ist.',true);}else{await session(data.session);}}catch(err){message(describe(err),true);}finally{$('authSubmit').disabled=false;}};
-$('logout').onclick=async()=>{try{check(await db.auth.signOut());await session(null);mode(false);}catch(e){message(describe(e),true);}};
-function matchRow(m){const node=text('div','','fixture');node.append(text('small',fmt(m.kickoff)));const teams=text('div','','teams');teams.append(text('strong',m.home_team),text('span','–','muted'),text('strong',m.away_team));node.append(teams);return node;}
-function renderRound(){const list=$('fixtures');list.replaceChildren();$('submitTips').hidden=true;$('progress').textContent='';$('roundNote').hidden=true;if(!round){$('roundTitle').textContent='Kein aktueller Spieltag';$('deadline').textContent='Zurzeit ist kein vollständiger Spieltag verfügbar.';return;}$('roundTitle').textContent=round.matchday+'. Spieltag';$('deadline').textContent='Tippabgabe bis '+fmt(round.deadline);const accepted=round.accepting_tips&&Date.now()<Date.parse(round.deadline);const submitted=Object.keys(saved).length>0;const can=accepted&&!submitted&&!sending;$('roundNote').hidden=false;$('roundNote').textContent=submitted?'Deine Tipps wurden verbindlich abgegeben.':accepted?'Wähle für jedes Spiel 1, X oder 2.':'Die Tippabgabe ist geschlossen.';for(const m of matches){const n=matchRow(m);const picks=text('div','','picks');for(const v of ['1','X','2']){const b=text('button',v+' · '+(v==='1'?'Heim':v==='2'?'Gast':'Remis'));b.type='button';b.disabled=!can;b.classList.toggle('active',(saved[m.id]||choices[m.id])===v);b.setAttribute('aria-pressed',String((saved[m.id]||choices[m.id])===v));b.onclick=()=>{choices[m.id]=v;renderRound();};picks.append(b);}n.append(picks);list.append(n);}if(!submitted&&accepted){$('progress').textContent=Object.keys(choices).length+' von '+matches.length+' Begegnungen getippt';$('submitTips').hidden=false;$('submitTips').disabled=!can||matches.length!==9||Object.keys(choices).length!==9;}}
-async function loadRound(){if(!user||refreshBusy)return;refreshBusy=true;const token=generation;try{const data=check(await db.rpc('current_round'));const next=data?.[0]||null;if(token!==generation)return;if(round?.matchday!==next?.matchday)choices={};round=next;matches=[];saved={};if(round){const [ms,ts]=await Promise.all([db.from('matches').select('id,matchday,home_team,away_team,kickoff').eq('matchday',round.matchday).order('kickoff').order('id'),db.from('tips').select('match_id,prediction').eq('user_id',user.id)]);if(token!==generation)return;matches=check(ms)||[];const ids=new Set(matches.map(m=>String(m.id)));saved=Object.fromEntries((check(ts)||[]).filter(t=>ids.has(String(t.match_id))).map(t=>[t.match_id,t.prediction]));}renderRound();}finally{refreshBusy=false;}}
-$('submitTips').onclick=async()=>{if(sending||!round||Object.keys(choices).length!==9)return;if(!confirm('Alle neun Tipps verbindlich abgeben? Danach sind sie nicht mehr änderbar.'))return;sending=true;renderRound();try{check(await db.rpc('submit_round',{p_round:round.matchday,p_tips:choices}));choices={};await Promise.all([loadRound(),loadHistory(),loadRank()]);message('Deine Tipps sind gespeichert.');}catch(e){message(describe(e),true);await loadRound().catch(()=>{});}finally{sending=false;renderRound();}};
-async function loadHistory(){if(!user)return;const token=generation;const [tr,mr]=await Promise.all([db.from('tips').select('match_id,prediction').eq('user_id',user.id),db.from('matches').select('id,matchday,home_team,away_team,kickoff').order('matchday').order('kickoff')]);if(token!==generation)return;const tips=check(tr)||[],all=check(mr)||[];const ids=new Set(tips.map(t=>String(t.match_id)));const rounds=[...new Set(all.filter(m=>ids.has(String(m.id))).map(m=>m.matchday))].sort((a,b)=>b-a);const select=$('historyRound'),old=Number(select.value);select.replaceChildren();for(const d of rounds){const option=text('option',d+'. Spieltag');option.value=d;select.append(option);}select.disabled=!rounds.length;if(!rounds.length){$('historyList').textContent='Du hast noch keine Tipps abgegeben.';return;}if(rounds.includes(old))select.value=old;await showHistory(all,tips);}
-async function showHistory(all,tips){const d=Number($('historyRound').value),token=generation;if(!d||!user)return;const list=$('historyList');list.textContent='Ergebnisse werden geladen …';if(!all||!tips){const [a,t]=await Promise.all([db.from('matches').select('id,matchday,home_team,away_team,kickoff').eq('matchday',d).order('kickoff'),db.from('tips').select('match_id,prediction').eq('user_id',user.id)]);all=check(a)||[];tips=check(t)||[];}const results=check(await db.rpc('round_results',{p_round:d}))||[];if(token!==generation||Number($('historyRound').value)!==d)return;const rm=new Map(results.map(r=>[String(r.match_id),r])),tm=new Map(tips.map(t=>[String(t.match_id),t]));list.replaceChildren();let total=0;for(const m of all.filter(m=>m.matchday===d)){const t=tm.get(String(m.id));if(!t)continue;const r=rm.get(String(m.id));const n=matchRow(m);n.append(text('p','Dein Tipp: '+t.prediction+' · '+label[t.prediction]));if(r?.outcome){n.append(text('strong','Endstand '+r.home_goals+':'+r.away_goals+' · '+r.points+' Punkte',r.points?'good':'bad'));total+=Number(r.points)||0;}else n.append(text('small',r?'Ergebnis steht noch aus.':'Keine gültige Wertung vorhanden.'));list.append(n);}list.prepend(text('h3',total+' Punkte an diesem Spieltag','good'));}
-async function loadRank(){if(!user)return;const token=generation;const rows=check(await db.rpc('leaderboard'))||[];if(token!==generation)return;$('myPoints').textContent=String(rows.find(r=>r.username===profile?.username)?.points??0);const area=$('rankingList');area.replaceChildren();if(!rows.length){area.textContent='Noch keine Mitspieler mit gültigen Tipps.';return;}const table=document.createElement('table'),head=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Platz','Mitspieler','Punkte'])hr.append(text('th',v));head.append(hr);table.append(head);const body=document.createElement('tbody');let place=0,prev=null;rows.forEach((r,i)=>{if(prev!==String(r.points)){place=i+1;prev=String(r.points);}const tr=document.createElement('tr');tr.append(text('td',String(place)),text('td',r.username+(r.username===profile?.username?' (du)':'')),text('td',String(r.points),'good'));body.append(tr);});table.append(body);area.append(table);}
-async function refresh(){try{await Promise.all([loadRound(),loadHistory(),loadRank()]);}catch(e){message(describe(e),true);}}
-$('refresh').onclick=refresh;$('refreshRank').onclick=()=>loadRank().catch(e=>message(describe(e),true));$('historyRound').onchange=()=>showHistory().catch(e=>message(describe(e),true));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab==='ranking')loadRank().catch(e=>message(describe(e),true));if(b.dataset.tab==='history')loadHistory().catch(e=>message(describe(e),true));if(b.dataset.tab==='admin'&&isAdmin)loadAdmin();});
 
-for(let i=1;i<=34;i++){const o=text('option',i+'. Spieltag');o.value=i;$('adminRound').append(o);}
-async function loadAdminAccess(token){
-  const res=await db.rpc('is_admin');
-  if(token!==generation)return;
-  isAdmin=!res.error&&res.data===true;
-  $('adminTab').hidden=!isAdmin;
-  if(isAdmin&&round)$('adminRound').value=round.matchday;
-}
-function adminNotice(msg='',err=false){$('adminStatus').textContent=msg;$('adminStatus').classList.toggle('error',err);$('adminStatus').hidden=!msg;}
-async function loadAdmin(){
-  if(!user||!isAdmin)return;
-  const token=generation;
-  try{
-    const players=check(await db.rpc('admin_players'))||[];
-    if(token!==generation||!isAdmin)return;
-    const area=$('adminPlayers');area.replaceChildren();
-    area.append(text('p',players.length+' registrierte Mitspieler','muted'));
-    for(const p of players){const n=text('div','','fixture');n.append(text('strong',p.name+' (@'+p.username+')'+(p.is_administrator?' · Admin':'')),text('small',p.submitted_tips+' abgegebene Tipps'));area.append(n);}
-    await loadAdminMatches();
-  }catch(e){if(token===generation)adminNotice(describe(e),true);}
-}
-async function loadAdminMatches(){
-  if(!user||!isAdmin)return;
-  const token=generation,d=Number($('adminRound').value);
-  const rows=check(await db.rpc('admin_matches',{p_round:d}))||[];
-  if(token!==generation||!isAdmin||Number($('adminRound').value)!==d)return;
-  const area=$('adminMatches');area.replaceChildren();
-  if(!rows.length)area.append(text('p','Keine Begegnungen vorhanden.','muted'));
-  for(const m of rows){const n=matchRow(m);n.append(text('strong',m.home_goals===null?'Ergebnis steht noch aus.':'Endstand '+m.home_goals+':'+m.away_goals,m.home_goals===null?'muted':'good'));area.append(n);}
-}
-$('adminRefresh').onclick=()=>loadAdmin();
-$('adminRound').onchange=()=>loadAdminMatches().catch(e=>adminNotice(describe(e),true));
-$('adminSync').onclick=async()=>{
-  if(!user||!isAdmin)return;
-  const token=generation;$('adminSync').disabled=true;adminNotice('Daten werden aktualisiert …');
-  try{check(await db.rpc('admin_sync'));if(token!==generation)return;adminNotice('Bundesliga-Daten aktualisiert.');await Promise.all([loadAdmin(),refresh()]);}
-  catch(e){if(token===generation)adminNotice(describe(e),true);}
-  finally{$('adminSync').disabled=false;}
-};
+begin;
 
-async function init(){try{if(!window.supabase)throw Error('Supabase-Bibliothek konnte nicht geladen werden.');db=window.supabase.createClient(SUPABASE_URL,KEY);const data=check(await db.auth.getSession());await session(data.session);db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&user)setTimeout(()=>session(null),0);if(event==='SIGNED_IN'&&s?.user?.id!==user?.id)setTimeout(()=>session(s),0);});setInterval(()=>{if(user&&!document.hidden&&!sending)refresh();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!sending)refresh();});}catch(e){message(describe(e),true);}}
-init();
-</script>
-</body>
-</html>
+create schema if not exists private;
+
+-- Nur einen Administrator erlauben
+
+create table if not exists private.admin_account (
+  singleton boolean primary key
+    default true check (singleton = true),
+  user_id uuid unique not null
+    references public.profiles(id),
+  last_manual_sync timestamptz
+);
+
+alter table private.admin_account
+enable row level security;
+
+revoke all on private.admin_account
+from public, anon, authenticated;
+
+-- Louis als einzigen Administrator festlegen
+
+do $$
+declare
+  admin_username text := 'louisderpro';
+  admin_id uuid;
+begin
+  select id into admin_id
+  from public.profiles
+  where username = lower(admin_username);
+
+  if admin_id is null then
+    raise exception 'Benutzername nicht gefunden';
+  end if;
+
+  insert into private.admin_account (
+    singleton, user_id
+  )
+  values (true, admin_id)
+  on conflict (singleton)
+  do update set user_id = excluded.user_id;
+end $$;
+
+-- Administratorrechte pruefen
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from private.admin_account a
+    where a.user_id = auth.uid()
+  );
+$$;
+
+-- Registrierte Mitspieler anzeigen
+
+create or replace function public.admin_players()
+returns table (
+  name text,
+  username text,
+  submitted_tips bigint,
+  is_administrator boolean
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+
+  if not public.is_admin() then
+    raise exception 'Kein Administratorzugriff';
+  end if;
+
+  return query
+  select
+    p.name,
+    p.username,
+    count(t.id),
+    exists (
+      select 1
+      from private.admin_account a
+      where a.user_id = p.id
+    )
+  from public.profiles p
+  left join public.tips t on t.user_id = p.id
+  group by p.id, p.name, p.username
+  order by p.username;
+
+end;
+$$;
+
+-- Alle Bundesliga-Spiele und Ergebnisse anzeigen
+
+create or replace function public.admin_matches(
+  p_round integer
+)
+returns table (
+  id bigint,
+  home_team text,
+  away_team text,
+  kickoff timestamptz,
+  home_goals integer,
+  away_goals integer
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+
+  if not public.is_admin() then
+    raise exception 'Kein Administratorzugriff';
+  end if;
+
+  return query
+  select
+    m.id,
+    m.home_team,
+    m.away_team,
+    m.kickoff,
+    r.home_goals,
+    r.away_goals
+  from public.matches m
+  left join private.match_results r
+    on r.match_id = m.id
+  where m.matchday = p_round
+  order by m.kickoff, m.id;
+
+end;
+$$;
+
+-- Bundesliga-Ergebnisse manuell aktualisieren
+
+create or replace function public.admin_sync()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+
+  if not public.is_admin() then
+    raise exception 'Kein Administratorzugriff';
+  end if;
+
+  update private.admin_account
+  set last_manual_sync = clock_timestamp()
+  where user_id = auth.uid()
+  and (
+    last_manual_sync is null
+    or last_manual_sync <
+      clock_timestamp() - interval '60 seconds'
+  );
+
+  if not found then
+    raise exception 'Bitte 60 Sekunden warten';
+  end if;
+
+  perform private.sync_bundesliga();
+
+end;
+$$;
+
+-- Zugriffsrechte absichern
+
+revoke all on function public.is_admin()
+from public, anon, authenticated;
+
+revoke all on function public.admin_players()
+from public, anon, authenticated;
+
+revoke all on function public.admin_matches(integer)
+from public, anon, authenticated;
+
+revoke all on function public.admin_sync()
+from public, anon, authenticated;
+
+grant execute on function public.is_admin()
+to authenticated;
+
+grant execute on function public.admin_players()
+to authenticated;
+
+grant execute on function public.admin_matches(integer)
+to authenticated;
+
+grant execute on function public.admin_sync()
+to authenticated;
+
+commit;
+
+-- Administrator kontrollieren
+
+select
+  p.name,
+  p.username,
+  'Administrator' as rolle
+from private.admin_account a
+join public.profiles p
+on p.id = a.user_id;
