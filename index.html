@@ -37,7 +37,7 @@
 </main><footer>GoalTip 24 · Kein Geldeinsatz, keine Geldgewinne. Spieltermine und Ergebnisse aus OpenLigaDB über Supabase.</footer>
 <script>
 'use strict';
-const URL='https://ercejxxhxswkabimzmbx.supabase.co';
+const SUPABASE_URL='https://ercejxxhxswkabimzmbx.supabase.co';
 const KEY='sb_publishable_B5lUmJO4QVIaQ9_QS_eU9g_6hlwLYUR';
 const $=id=>document.getElementById(id);
 let db, user=null, profile=null, registering=false, round=null, matches=[], choices={}, saved={}, sending=false, generation=0, refreshBusy=false;
@@ -62,7 +62,7 @@ async function showHistory(all,tips){const d=Number($('historyRound').value),tok
 async function loadRank(){if(!user)return;const token=generation;const rows=check(await db.rpc('leaderboard'))||[];if(token!==generation)return;$('myPoints').textContent=String(rows.find(r=>r.username===profile?.username)?.points??0);const area=$('rankingList');area.replaceChildren();if(!rows.length){area.textContent='Noch keine Mitspieler mit gültigen Tipps.';return;}const table=document.createElement('table'),head=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Platz','Mitspieler','Punkte'])hr.append(text('th',v));head.append(hr);table.append(head);const body=document.createElement('tbody');let place=0,prev=null;rows.forEach((r,i)=>{if(prev!==String(r.points)){place=i+1;prev=String(r.points);}const tr=document.createElement('tr');tr.append(text('td',String(place)),text('td',r.username+(r.username===profile?.username?' (du)':'')),text('td',String(r.points),'good'));body.append(tr);});table.append(body);area.append(table);}
 async function refresh(){try{await Promise.all([loadRound(),loadHistory(),loadRank()]);}catch(e){message(describe(e),true);}}
 $('refresh').onclick=refresh;$('refreshRank').onclick=()=>loadRank().catch(e=>message(describe(e),true));$('historyRound').onchange=()=>showHistory().catch(e=>message(describe(e),true));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab==='ranking')loadRank().catch(e=>message(describe(e),true));if(b.dataset.tab==='history')loadHistory().catch(e=>message(describe(e),true));});
-async function init(){try{if(!window.supabase)throw Error('Supabase-Bibliothek konnte nicht geladen werden.');db=window.supabase.createClient(URL,KEY);const data=check(await db.auth.getSession());await session(data.session);db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&user)setTimeout(()=>session(null),0);if(event==='SIGNED_IN'&&s?.user?.id!==user?.id)setTimeout(()=>session(s),0);});setInterval(()=>{if(user&&!document.hidden&&!sending)refresh();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!sending)refresh();});}catch(e){message(describe(e),true);}}
+async function init(){try{if(!window.supabase)throw Error('Supabase-Bibliothek konnte nicht geladen werden.');db=window.supabase.createClient(SUPABASE_URL,KEY);const data=check(await db.auth.getSession());await session(data.session);db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'&&user)setTimeout(()=>session(null),0);if(event==='SIGNED_IN'&&s?.user?.id!==user?.id)setTimeout(()=>session(s),0);});setInterval(()=>{if(user&&!document.hidden&&!sending)refresh();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!sending)refresh();});}catch(e){message(describe(e),true);}}
 init();
 </script>
 </body>
