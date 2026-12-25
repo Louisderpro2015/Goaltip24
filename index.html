@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10251d">
+<link rel="apple-touch-icon" sizes="180x180" href="./goal24-180.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./goal24-48.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./goal24-512.png">
+<meta name="apple-mobile-web-app-title" content="GoalTip24">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>GoalTip 24 | Bundesliga</title>
 <style>
 :root{color-scheme:dark;--bg:#101a18;--card:#1b2b26;--line:#354b41;--text:#f4f8f6;--muted:#b4c8bd;--green:#73e5a0;--dark:#10251d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}header{background:#10251d;border-bottom:1px solid var(--line);padding:24px 18px}header>div,main{max-width:760px;margin:auto}h1,h2,h3,p{margin:0 0 12px}h1{font-size:30px;letter-spacing:-1px;color:var(--green)}h2{font-size:22px}h3{font-size:17px}main{padding:18px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}.muted,small{color:var(--muted)}small{display:block}button,input,select{font:inherit;border-radius:9px}button{border:1px solid var(--line);background:#263b32;color:var(--text);padding:11px 14px;cursor:pointer;font-weight:650}button.primary,button.active{background:var(--green);color:#11251a;border-color:var(--green)}button:disabled{opacity:.55;cursor:default}input,select{width:100%;padding:12px;background:#102019;color:var(--text);border:1px solid var(--line);margin:4px 0 12px}label{display:block;font-weight:600}.wide{width:100%}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tabs,.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tabs{margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.tabs button{padding:10px 4px;font-size:14px}.fixture{padding:15px 0;border-bottom:1px solid var(--line)}.fixture:last-child{border-bottom:0}.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:8px 0 12px}.teams span:last-child{text-align:right}.picks button{min-height:44px}.good{color:var(--green)}.bad{color:#ffb5a9}.notice{border-left:3px solid var(--green);padding:10px 12px;background:#1a3025;border-radius:5px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.error{border-color:#ffb5a9;background:#3a2521}.hidden,[hidden]{display:none!important}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:11px 5px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}th:first-child{width:55px}th:last-child{width:75px}footer{max-width:760px;margin:auto;padding:0 18px 28px;color:var(--muted);font-size:13px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}a{color:var(--green)}
@@ -18,7 +23,7 @@ header{padding:12px 14px}header .row{position:relative;display:block}h1{font-siz
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header><div class="row"><div><h1>⚽ GoalTip 24</h1><div class="muted">1. Bundesliga · Saison 2026/2027</div></div><button id="logout" hidden>Abmelden</button></div></header>
+<header><div class="row"><div><h1><img src="./goal24-180.png" width="34" height="34" style="border-radius:8px;vertical-align:middle" alt=""> GoalTip 24</h1><div class="muted">1. Bundesliga · Saison 2026/2027</div></div><button id="logout" hidden>Abmelden</button></div></header>
 <main>
 <div id="status" class="notice" role="status">Verbindung wird aufgebaut …</div>
 <section id="auth" class="card" hidden>
